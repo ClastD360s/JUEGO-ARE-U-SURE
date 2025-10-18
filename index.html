@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARE U SURE?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Quintessential&display=swap" rel="stylesheet">
+
+    <!-- Estilos combinados --><style>
+        /* Estilos Generales */
+        body,
+        html {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000000; /* Fondo principal negro */
+            overflow: hidden;
+            font-family: 'Amatic SC', cursive;
+            color: #fff;
+            text-align: center;
+        }
+
+        /* Contenedor para centrar el contenido de cada pantalla */
+        .screen {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* Estilos para los botones */
+        button {
+            font-family: 'Amatic SC', cursive;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            background-color: #fff;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            padding: 10px 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            background-color: #1a1a1a;
+            color: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Pantalla de Menú */
+        #MenuScreen span {
+            font-family: 'Quintessential', cursive;
+            font-size: 6rem;
+            font-weight: 400; 
+            color: #ff4500;
+            animation: jitter 0.5s infinite;
+        }
+        
+        /* Botón "YES!" en el menú */
+        #playGame {
+            background-color: #000000; /* Fondo negro */
+            color: #ffffff; /* Letras blancas */
+            border-color: #ffffff; /* Borde blanco para que contraste */
+        }
+
+        #playGame:hover {
+            background-color: #ffffff; /* Invertir colores al pasar el ratón */
+            color: #000000;
+            border-color: #000000;
+        }
+
+
+        @keyframes jitter {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(2px, -2px); }
+            50% { transform: translate(-2px, 2px); }
+            75% { transform: translate(2px, 2px); }
+        }
+
+        /* --- INICIO: ESTILOS DE LA NUEVA PANTALLA DE CARGA --- */
+        #loadingScreen {
+            background-color: #040509; 
+            z-index: 100;
+        }
+        
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        .spiral {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: absolute;
+            color: #e0ecef;
+            font-family: "sans-serif";
+        }
+
+        @keyframes spiral {
+            0% { --angle: 0deg; }
+            100% { --angle: 360deg; }
+        }
+
+        .character {
+            font-size: 2.8rem;
+            color: white;
+            text-transform: uppercase;
+            transform: translateY(calc(sin(var(--angle)) * 100px)) scale(calc(cos(var(--angle)) * 0.5 + 0.5));
+            animation: spiral 4s linear infinite;
+        }
+
+        @media (max-width: 490px) {
+            .character {
+                font-size: 5.2rem
+            }
+        }
+        /* --- FIN: ESTILOS DE LA NUEVA PANTALLA DE CARGA --- */
+
+
+        /* Pantalla del Juego */
+        #gameScreen {
+            width: 100%;
+            height: 100%;
+            background-color: #000; 
+        }
+        
+        #gameScreen canvas {
+            display: block; 
+        }
+
+        .debug-buttons {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .debug-buttons button {
+            font-size: 1.2rem;
+            padding: 5px 10px;
+            margin: 5px;
+        }
+        
+        
+        /* Pantalla de Ganador */
+        #WinnerScreen span {
+            font-size: 8rem;
+            color: #ffd700;
+        }
+
+        /* Pantalla de Perdedor */
+        #LoserScreen span {
+            font-size: 8rem;
+            color: #8b0000;
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.138.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.138.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+
+<body>
+
+    <audio id="soundScreen" autoplay loop>
+        <source src="" type="audio/wav">
+    </audio>
+
+    <!-- Pantalla de Menú Inicial --><div id="MenuScreen" class="screen">
+        <span class="jittery">ARE YOU SURE?</span>
+        <div style="margin-top: 30px;">
+            <button id="playGame" onclick="loadScreen(2)">YES!</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE CARGA ACTUALIZADA --><div id="loadingScreen" class="screen">
+        <div id="spiral" class="spiral"></div>
+        <div id="spiral2" class="spiral"></div>
+    </div>
+
+    <!-- Pantalla del Juego (el canvas de Three.js se añadirá aquí) --><div id="gameScreen" class="screen">
+        <div class="debug-buttons">
+            <button onclick="loadScreen(1)">Home</button>
+            <button onclick="loadScreen(3)">Winner</button>
+            <button onclick="loadScreen(4)">GameOver</button>
+        </div>
+        </div>
+        <!-- FIN: ELEMENTOS DE LA INTERFAZ DE GEMINI --></div>
+
+
+    <!-- Pantalla de Ganador --><div id="WinnerScreen" class="screen">
+        <span>Winner!</span>
+        <div style="margin-top: 30px;">
+            <button id="playAgain" onclick="loadScreen(2)">Play again!</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Perdedor --><div id="LoserScreen" class="screen">
+        <span>Game Over</span>
+        <div style="margin-top: 30px;">
+            <button id="playAgain2" onclick="loadScreen(2)">Play again!</button>
+        </div>
+    </div>
+
+    <!-- Script principal --><script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        // Importar los controles orbitales
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- INICIO: SCRIPT DE LA NUEVA PANTALLA DE CARGA ---
+        let isFirefox = typeof InstallTrigger !== 'undefined';
+        const words = "loading";
+        let ANGLE = 360;
+        const ANIMATION_DURATION = 4000;
+
+        const animation = () => {
+            ANGLE -= 1;
+            document.querySelectorAll(".spiral *").forEach((el, i) => {
+                const translateY = Math.sin(ANGLE * (Math.PI / 120)) * 100;
+                const scale = Math.cos(ANGLE * (Math.PI / 120)) * 0.5 + 0.5;
+                const offset = parseInt(el.dataset.offset);
+                const delay = i * (ANIMATION_DURATION / 16) - offset;
+                setTimeout(() => {
+                    el.style.transform = `translateY(${translateY}px) scale(${scale})`;
+                }, delay);
+            });
+            requestAnimationFrame(animation);
+        };
+
+        const characters = words.split("").forEach((char, i) => {
+            const createElement = (offset) => {
+                const div = document.createElement("div");
+                div.innerText = char;
+                div.classList.add("character");
+                div.setAttribute("data-offset", offset);
+                div.style.animationDelay = `-${i * (ANIMATION_DURATION / 16) - offset}ms`
+                return div;
+            };
+            document.querySelector("#spiral").append(createElement(0));
+            document.querySelector("#spiral2").append(createElement((isFirefox ? 1 : -1) * (ANIMATION_DURATION / 2)));
+        });
+
+        if (isFirefox) {
+            animation();
+        }
+        // --- FIN: SCRIPT DE LA NUEVA PANTALLA DE CARGA ---
+
+        
+        // --- INICIO: CÓDIGO DE LA ESCENA 3D (Three.js) ---
+        let scene, camera, renderer, bonfireLight, particles, mixer, clock, controls;
+        let isSceneInitialized = false;
+
+        function initThreeJS() {
+            // 0. Reloj para la animación
+            clock = new THREE.Clock();
+
+            // 1. Escena
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x000000, 10, 50);
+
+            // 2. Cámara
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 20);
+            
+
+            // 3. Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            document.getElementById('gameScreen').appendChild(renderer.domElement);
+
+            // 4. Controles Orbitales
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 2, 0); // Apuntar al centro de la escena
+            controls.enableDamping = true; // Movimiento más suave
+            controls.dampingFactor = 0.05;
+            controls.screenSpacePanning = false;
+            controls.minDistance = 10; // Distancia mínima de zoom
+            controls.maxDistance = 50; // Distancia máxima de zoom
+            controls.maxPolarAngle = Math.PI / 2; // Evitar que la cámara pase por debajo del suelo
+
+            // 5. Luces
+            const moonLight = new THREE.DirectionalLight(0xbbeeff, 0.2); // Intensidad reducida
+            moonLight.position.set(-10, 20, 10);
+            moonLight.castShadow = true;
+            scene.add(moonLight);
+            
+            const ambientLight = new THREE.AmbientLight(0x4040ff, 0.2);
+            scene.add(ambientLight);
+
+            bonfireLight = new THREE.PointLight(0xffaa33, 1, 30, 2);
+            bonfireLight.position.set(0, 1.5, 0);
+            bonfireLight.castShadow = true;
+            scene.add(bonfireLight);
+
+            // Luz cenital (SpotLight)
+            const zenithLight = new THREE.SpotLight(0xffffff, 0.7, 100, Math.PI / 8, 0.5, 2);
+            zenithLight.position.set(0, 50, 0); // Posición alta, directamente arriba
+            zenithLight.castShadow = true;
+            scene.add(zenithLight);
+            // El objetivo se establecerá cuando el modelo cargue
+
+            // 6. Objetos
+            const groundGeometry = new THREE.PlaneGeometry(100, 100);
+            const groundMaterial = new THREE.MeshStandardMaterial({ color: 0x223322, side: THREE.DoubleSide });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            const moonGeometry = new THREE.SphereGeometry(3, 32, 32);
+            const moonMaterial = new THREE.MeshBasicMaterial({ color: 0xf4f8ff });
+            const moon = new THREE.Mesh(moonGeometry, moonMaterial);
+            moon.position.set(-20, 25, -30);
+            scene.add(moon);
+            
+            // Creación de Pinos
+            const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x3d2a1f });
+            const leavesMaterial = new THREE.MeshStandardMaterial({ color: 0x228B22 }); // Verde bosque
+
+            for (let i = 0; i < 50; i++) {
+                const pineTree = new THREE.Group();
+
+                const trunkHeight = Math.random() * 8 + 4;
+                const trunkRadius = trunkHeight / 20;
+                const trunkGeometry = new THREE.CylinderGeometry(trunkRadius, trunkRadius * 1.5, trunkHeight, 8);
+                const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+                trunk.position.y = trunkHeight / 2;
+                trunk.castShadow = true;
+                pineTree.add(trunk);
+
+                const leavesHeight = trunkHeight * 1.2;
+                const leavesRadius = trunkHeight / 3;
+                const leavesGeometry = new THREE.ConeGeometry(leavesRadius, leavesHeight, 8);
+                const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+                leaves.position.y = trunkHeight;
+                leaves.castShadow = true;
+                pineTree.add(leaves);
+                
+                pineTree.position.set(
+                    (Math.random() - 0.5) * 80,
+                    0,
+                    (Math.random() - 0.5) * 80
+                );
+
+                if (pineTree.position.distanceTo(new THREE.Vector3(0,0,0)) > 10) { 
+                   scene.add(pineTree);
+                }
+            }
+
+
+            const particleCount = 200;
+            const positions = new Float32Array(particleCount * 3);
+            const particleGeometry = new THREE.BufferGeometry();
+            
+            for(let i = 0; i < particleCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 0.5;
+            }
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0xffaa33,
+                size: 0.15,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                depthWrite: false,
+            });
+            
+            particles = new THREE.Points(particleGeometry, particleMaterial);
+            scene.add(particles);
+
+            // 7. Cargar el modelo del personaje
+            const loader = new GLTFLoader();
+            const modelURL = new URL('billy_saw_animated.glb', window.location.href).href;
+            loader.load(
+                modelURL, 
+                function (gltf) {
+                    const model = gltf.scene;
+                    model.scale.set(1, 1, 1); 
+                    model.position.set(0, 0, 5); 
+                    scene.add(model);
+                    
+                    // Apuntar la luz cenital al modelo una vez cargado
+                    zenithLight.target = model;
+
+                    mixer = new THREE.AnimationMixer(model);
+                    const action = mixer.clipAction(gltf.animations[0]); 
+                    action.play();
+                },
+                undefined, 
+                function (error) {
+                    console.error('Un error ocurrió al cargar el modelo:', error);
+                }
+            );
+
+            window.addEventListener('resize', onWindowResize, false);
+            isSceneInitialized = true;
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta(); 
+
+            // Actualizar los controles orbitales
+            controls.update();
+
+            const time = Date.now() * 0.005;
+            bonfireLight.intensity = 1.5 + Math.sin(time * 5) * 0.25;
+            
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 0; i < positions.length; i += 3) {
+                positions[i+1] += 0.01 + Math.random() * 0.01;
+                if (positions[i+1] > 3) {
+                    positions[i+1] = Math.random() * 0.5;
+                }
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+            
+            if (mixer) {
+                mixer.update(delta);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        // --- FIN: CÓDIGO DE LA ESCENA 3D ---
+
+  
+
+        // --- LÓGICA PARA MANEJAR LAS PANTALLAS ---
+        const menuScreen = document.getElementById('MenuScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const winnerScreen = document.getElementById('WinnerScreen');
+        const loserScreen = document.getElementById('LoserScreen');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const allScreens = [menuScreen, gameScreen, winnerScreen, loserScreen, loadingScreen];
+
+        function hideAllScreens() {
+            allScreens.forEach(screen => {
+                screen.style.display = 'none';
+            });
+        }
+
+        window.loadScreen = function (screenNumber) {
+            hideAllScreens();
+
+            if (screenNumber === 2) {
+                loadingScreen.style.display = 'flex';
+                setTimeout(() => {
+                    hideAllScreens();
+                    gameScreen.style.display = 'block';
+                    if (!isSceneInitialized) {
+                        initThreeJS();
+                    }
+                }, 3000);
+
+            } else if (screenNumber === 1) {
+                menuScreen.style.display = 'flex';
+            } else if (screenNumber === 3) {
+                winnerScreen.style.display = 'flex';
+            } else if (screenNumber === 4) {
+                loserScreen.style.display = 'flex';
+            }
+        }
+
+        window.onload = () => {
+            hideAllScreens();
+            menuScreen.style.display = 'flex';
+        };
+    </script>
+</body>
+
+</html>
+
